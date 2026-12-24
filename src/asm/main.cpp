@@ -32,6 +32,7 @@
 
 #include "asm/charmap.hpp"
 #include "asm/fstack.hpp"
+#include "asm/listing.hpp"
 #include "asm/opt.hpp"
 #include "asm/output.hpp"
 #include "asm/section.hpp"
@@ -42,13 +43,14 @@ Options options;
 
 // Flags which must be processed after the option parsing finishes
 static struct LocalOptions {
+    bool listing;                                                              // -L
 	std::optional<std::string> dependFileName;                                 // -M
 	std::unordered_map<std::string, std::vector<StateFeature>> stateFileSpecs; // -s
 	std::optional<std::string> inputFileName;                                  // <file>
 } localOptions;
 
 // Short options
-static char const *optstring = "B:b:D:Eg:hI:M:o:P:p:Q:r:s:VvW:wX:";
+static char const *optstring = "B:b:D:Eg:hI:M:Lo:P:p:Q:r:s:VvW:wX:";
 
 // Long-only option variable
 static int longOpt; // `--color` and variants of `-M`
@@ -68,6 +70,7 @@ static option const longopts[] = {
     {"gfx-chars",       required_argument, nullptr,  'g'},
     {"help",            no_argument,       nullptr,  'h'},
     {"include",         required_argument, nullptr,  'I'},
+    {"listing",         no_argument,       nullptr,  'L'},
     {"dependfile",      required_argument, nullptr,  'M'},
     {"output",          required_argument, nullptr,  'o'},
     {"preinclude",      required_argument, nullptr,  'P'},
@@ -92,7 +95,7 @@ static option const longopts[] = {
 static Usage usage = {
     .name = "rgbasm",
     .flags = {
-        "[-EhVvw]", "[-B depth]", "[-b chars]", "[-D name[=value]]", "[-g chars]", "[-I path]",
+        "[-EhVvwL]", "[-B depth]", "[-b chars]", "[-D name[=value]]", "[-g chars]", "[-I path]",
         "[-M depend_file]", "[-MC]", "[-MG]", "[-MP]", "[-MT target_file]", "[-MQ target_file]",
         "[-o out_file]", "[-P include_file]", "[-p pad_value]", "[-Q precision]", "[-r depth]",
         "[-s features:state_file]", "[-W warning]", "[-X max_errors]", "<file>",
@@ -230,6 +233,10 @@ static void parseArg(int ch, char *arg) {
 	case 'I':
 		fstk_AddIncludePath(arg);
 		break;
+
+    case 'L':
+        localOptions.listing = true;
+        break;
 
 	case 'M':
 		if (localOptions.dependFileName) {
@@ -560,6 +567,10 @@ int main(int argc, char *argv[]) {
 		}
 	}
 
+    if (localOptions.listing && options.objectFileName) {
+        listing_open(*options.objectFileName + ".rgblst");
+    }
+
 	options.printDep(*localOptions.inputFileName);
 
 	charmap_Init();
@@ -573,7 +584,7 @@ int main(int argc, char *argv[]) {
 	// If parse aborted without errors due to a missing INCLUDE, and `-MG` was given, exit normally
 	if (fstk_FailedOnMissingInclude()) {
 		requireZeroErrors();
-		return 0;
+		return 0; // no listing_write here because of error
 	}
 
 	sect_CheckUnionClosed();
@@ -591,6 +602,8 @@ int main(int argc, char *argv[]) {
 	for (auto const &[name, features] : localOptions.stateFileSpecs) {
 		out_WriteState(name, features);
 	}
+
+    listing_write();
 
 	return 0;
 }

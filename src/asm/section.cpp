@@ -28,6 +28,7 @@
 
 #include "asm/fstack.hpp"
 #include "asm/lexer.hpp"
+#include "asm/listing.hpp"
 #include "asm/main.hpp"
 #include "asm/output.hpp"
 #include "asm/rpn.hpp"
@@ -747,6 +748,7 @@ static void writeByte(uint8_t byte) {
 	if (uint32_t index = sect_GetOutputOffset(); index < currentSection->data.size()) {
 		currentSection->data[index] = byte;
 	}
+    listing_new_byte(*currentSection, sect_GetOutputOffset());
 	growSection(1);
 }
 
@@ -874,6 +876,9 @@ void sect_Skip(uint32_t skip, bool ds) {
 	}
 
 	if (!sectTypeHasData(currentSection->type)) {
+        for (uint32_t i = 0; i < skip; i++) {
+            listing_new_byte(*currentSection, sect_GetOutputOffset() + i);
+        }
 		growSection(skip);
 	} else {
 		if (!ds) {

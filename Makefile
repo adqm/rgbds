@@ -67,6 +67,7 @@ rgbasm_obj := \
 	src/asm/fstack.o \
 	src/asm/intern.o \
 	src/asm/lexer.o \
+	src/asm/listing.o \
 	src/asm/macro.o \
 	src/asm/main.o \
 	src/asm/opt.o \
@@ -89,6 +90,7 @@ rgblink_obj := \
 	src/link/assign.o \
 	src/link/lexer.o \
 	src/link/layout.o \
+	src/link/listing.o \
 	src/link/main.o \
 	src/link/object.o \
 	src/link/output.o \

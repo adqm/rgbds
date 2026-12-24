@@ -36,6 +36,7 @@
 #include "asm/format.hpp"
 #include "asm/fstack.hpp"
 #include "asm/intern.hpp"
+#include "asm/listing.hpp"
 #include "asm/macro.hpp"
 #include "asm/main.hpp"
 #include "asm/rpn.hpp"
@@ -2296,6 +2297,7 @@ yy::parser::symbol_type yylex() {
 	}
 	if (lexerState->atLineStart) {
 		nextLine();
+        listing_new_line();
 	}
 
 	static Token (* const lexerModeFuncs[NB_LEXER_MODES])() = {

@@ -14,6 +14,7 @@
 
 	#include "asm/actions.hpp"
 	#include "asm/lexer.hpp"
+	#include "asm/listing.hpp"
 	#include "asm/macro.hpp"
 	#include "asm/rpn.hpp"
 	#include "asm/section.hpp"
@@ -585,7 +586,7 @@ directive:
 	| union
 	| nextu
 	| endu
-	| incbin
+	| incbin {listing_mark_data();}
 	| charmap
 	| newcharmap
 	| setcharmap
@@ -1768,10 +1769,10 @@ data:
 ;
 
 datum:
-	  db
-	| dw
-	| dl
-	| ds
+	  db {listing_mark_data();}
+	| dw {listing_mark_data();}
+	| dl {listing_mark_data();}
+	| ds {listing_mark_data();}
 	| sm83_adc
 	| sm83_add
 	| sm83_and

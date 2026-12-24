@@ -24,6 +24,7 @@
 
 #include "link/assign.hpp"
 #include "link/lexer.hpp"
+#include "link/listing.hpp"
 #include "link/object.hpp"
 #include "link/output.hpp"
 #include "link/patch.hpp"
@@ -35,11 +36,12 @@ Options options;
 // Flags which must be processed after the option parsing finishes
 static struct LocalOptions {
 	std::optional<std::string> linkerScriptName; // -l
+    bool listing;                                // -L
 	std::vector<std::string> inputFileNames;     // <file>...
 } localOptions;
 
 // Short options
-static char const *optstring = "B:dhl:m:Mn:O:o:p:S:tVvW:wx";
+static char const *optstring = "B:dhl:Lm:Mn:O:o:p:S:tVvW:wx";
 
 // Long-only option variable
 static int longOpt; // `--color`
@@ -56,6 +58,7 @@ static option const longopts[] = {
     {"dmg",           no_argument,       nullptr,  'd'},
     {"help",          no_argument,       nullptr,  'h'},
     {"linkerscript",  required_argument, nullptr,  'l'},
+    {"listing",       no_argument,       nullptr,  'L'},
     {"map",           required_argument, nullptr,  'm'},
     {"no-sym-in-map", no_argument,       nullptr,  'M'},
     {"sym",           required_argument, nullptr,  'n'},
@@ -77,7 +80,7 @@ static option const longopts[] = {
 static Usage usage = {
     .name = "rgblink",
     .flags = {
-        "[-dhMtVvwx]", "[-B depth]", "[-l script]", "[-m map_file]", "[-n sym_file]",
+        "[-dhMtVvwxL]", "[-B depth]", "[-l script]", "[-m map_file]", "[-n sym_file]",
         "[-O overlay_file]", "[-o out_file]", "[-p pad_value]", "[-S spec]", "<file> ...",
     },
     .options = {
@@ -234,6 +237,10 @@ static void parseArg(int ch, char *arg) {
 		}
 		localOptions.linkerScriptName = arg;
 		break;
+
+    case 'L':
+        localOptions.listing = true;
+        break;
 
 	case 'M':
 		options.noSymInMap = true;
@@ -414,6 +421,10 @@ static void verboseOutputConfig() {
 int main(int argc, char *argv[]) {
 	cli_ParseArgs(argc, argv, optstring, longopts, parseArg, usage);
 
+    if (localOptions.listing && options.outputFileName) {
+        listing_open(*options.outputFileName + ".rgbdbg");
+    }
+
 	verboseDo(VERB_CONFIG, verboseOutputConfig);
 
 	if (localOptions.inputFileNames.empty()) {
@@ -472,6 +483,8 @@ int main(int argc, char *argv[]) {
 	patch_ApplyPatches();
 	requireZeroErrors();
 	out_WriteROMIfAny();
+
+    listing_write();
 
 	return 0;
 }

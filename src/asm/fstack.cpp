@@ -26,6 +26,7 @@
 
 #include "asm/intern.hpp"
 #include "asm/lexer.hpp"
+#include "asm/listing.hpp"
 #include "asm/macro.hpp"
 #include "asm/main.hpp"
 #include "asm/symbol.hpp"
@@ -206,6 +207,10 @@ bool yywrap() {
 		return true;
 	}
 
+    if (contextStack.top().fileInfo->type == NODE_FILE) {
+        listing_end_file();
+    }
+
 	contextStack.pop();
 	contextStack.top().lexerState.setAsCurrentState();
 
@@ -243,6 +248,7 @@ static void newFileContext(std::string const &filePath, bool isQuiet, bool updat
 	);
 
 	context.lexerState.setFileAsNextState(filePath, updateStateNow);
+    listing_new_file(fileInfo->name());
 }
 
 static void

@@ -9,6 +9,8 @@
 
 #define RGBDS_OBJECT_VERSION_STRING "RGB9"
 #define RGBDS_OBJECT_REV            13U
+#define RGBDS_LISTING_REV "1"
+#define RGBDS_DEBUG_REV "1"
 
 enum AssertionType { ASSERT_WARN, ASSERT_ERROR, ASSERT_FATAL };
 
