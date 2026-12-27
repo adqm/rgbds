@@ -20,6 +20,8 @@ struct Span {
 struct Line {
     std::string text;
     std::vector<Span> spans;
+    std::vector<int> expanded_lines; // which lines does this one actually run?
+    bool is_expanded = false;
 };
 
 struct SourceFile {
@@ -28,16 +30,26 @@ struct SourceFile {
     int num_lines;
 };
 
+struct Block {
+    bool is_expansion;
+    int first_line;
+    int parent_line; // INCLUDE line for files, invocation line for macros
+};
+
 static bool do_listing = false;
 static std::string listing_path;
 static FILE *listing_file;
 
 static std::vector<SourceFile> files;
-static std::vector<int> open_files;
+static std::vector<Block> blocks;
 
 static std::vector<Line> lines;
 static int current_line = 0;
 
+
+static inline bool in_expansion() {
+    return blocks.back().is_expansion;
+}
 
 void listing_open(std::string path) {
     do_listing = true;
@@ -63,15 +75,69 @@ void listing_new_file(std::string name) {
 
     file.num_lines = lines.size() - file.first_line;
     files.push_back(file);
-    open_files.push_back(files.size() - 1);
+
+    Block block;
+    block.is_expansion = false;
+    block.first_line = file.first_line;
+    block.parent_line = current_line;
+    blocks.push_back(block);
 }
 
-void listing_end_file() {
+void listing_new_macro() {
     if (!do_listing) {
         return;
     }
 
-    open_files.pop_back();
+    Block block;
+    block.is_expansion = true;
+    block.first_line = 0;
+    block.parent_line = current_line;
+    blocks.push_back(block);
+
+    lines[current_line].is_expanded = true;
+}
+
+void listing_new_loop(int iteration) {
+    if (!do_listing) {
+        return;
+    }
+
+    Block block;
+    block.is_expansion = true;
+    block.first_line = 0;
+    block.parent_line = current_line;
+
+    if (iteration == 0) {
+        lines[current_line].is_expanded = true;
+    }
+
+    // TODO: revisit this choice.
+    // for loops directly in the file, the first iteration replaces the loop
+    // definition (so isn't considered an expansion).  for loops already inside
+    // an expanded thing, the whole thing is considered an expansion.
+    if (!in_expansion()) {
+        int endr_line = blocks.back().first_line + lexer_GetLineNo() - 1;
+        if (iteration == 0) {
+            lines[endr_line].is_expanded = true;
+            block.is_expansion = false;
+            // use the lines from the file as though we weren't in an expansion
+            block.first_line = blocks.back().first_line;
+        } else {
+            // otherwise, stick this iteration right before the ENDR
+            block.parent_line = endr_line - 1;
+        }
+    }
+
+    blocks.push_back(block);
+}
+
+void listing_end_block() {
+    if (!do_listing) {
+        return;
+    }
+
+    current_line = blocks.back().parent_line;
+    blocks.pop_back();
 }
 
 void listing_new_line() {
@@ -79,7 +145,38 @@ void listing_new_line() {
         return;
     }
 
-    current_line = files[open_files.back()].first_line + lexer_GetLineNo() - 1;
+    if (in_expansion()) {
+        Line line;
+        lines.push_back(line);
+        current_line = lines.size() - 1;
+        lines[blocks.back().parent_line].expanded_lines.push_back(current_line);
+    } else {
+        current_line = blocks.back().first_line + lexer_GetLineNo() - 1;
+    }
+}
+
+void listing_add_char(int c) {
+    if (do_listing && in_expansion()){
+        if (c != EOF && c != '\n' && c != '\r') {
+            lines[current_line].text += c;
+        }
+    }
+}
+
+void listing_add_text(std::string text) {
+    for (unsigned int i=0; i < text.size(); i++) {
+        listing_add_char(text[i]);
+    }
+}
+
+int listing_current_line_length() {
+    return do_listing ? lines[current_line].text.size() : 0;
+}
+
+void listing_truncate_current_line(int size) {
+    if (do_listing && in_expansion()) {
+        lines[current_line].text.resize(size);
+    }
 }
 
 void listing_new_byte(Section &section, int offset) {
@@ -120,14 +217,44 @@ void listing_mark_data() {
     lines[current_line].spans.back().is_data = true;
 }
 
+static bool listing_skip(Line &line) {
+    if (line.spans.size() > 0) {
+        return false;
+    }
+    for (unsigned int i=0; i < line.expanded_lines.size(); i++) {
+        if (!listing_skip(lines[line.expanded_lines[i]])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool listing_pure_comment(Line &line) {
+    size_t start = line.text.find_first_not_of(" \t");
+    return start != std::string::npos && line.text[start] == ';';
+}
+
 static void listing_write_span(Span &span) {
     fprintf(listing_file, "span %d %d %d %d\n", span.section_id, span.start, span.size, span.is_data);
 }
 
-static void listing_write_line(Line &line) {
+static void listing_write_line(Line &line, int depth) {
     fprintf(listing_file, "text %s\n", line.text.c_str());
+    if (line.is_expanded) {
+        fprintf(listing_file, "expand\n");
+    }
+    if (depth > 0) {
+        fprintf(listing_file, "depth %d\n", depth);
+    }
     for (unsigned int i=0; i < line.spans.size(); i++) {
         listing_write_span(line.spans[i]);
+    }
+
+    for (unsigned int i=0; i < line.expanded_lines.size(); i++) {
+        Line &exp = lines[line.expanded_lines[i]];
+        if (listing_pure_comment(exp) || !listing_skip(exp)) {
+            listing_write_line(exp, depth + 1);
+        }
     }
 }
 
@@ -142,7 +269,7 @@ void listing_write() {
     for (unsigned int i=0; i < files.size(); i++) {
         fprintf(listing_file, "file %s\n", files[i].name.c_str());
         for (int j=0; j < files[i].num_lines; j++) {
-            listing_write_line(lines[files[i].first_line + j]);
+            listing_write_line(lines[files[i].first_line + j], 0);
         }
     }
 

@@ -18,6 +18,8 @@ struct Span {
 struct Line {
     std::string text;
     std::vector<Span> spans;
+    bool is_expanded = false;
+    int depth = 0; // how many layers of macros/loops
 };
 
 struct SourceFile {
@@ -94,6 +96,10 @@ static void listing_read_object(Object &object) {
             input >> span.is_data;
             span.section_id += object.first_section;
             files.back().lines.back().spans.push_back(span);
+        } else if (type == "expand") {
+            files.back().lines.back().is_expanded = true;
+        } else if (type == "depth") {
+            input >> files.back().lines.back().depth;
         }
     }
 }
@@ -134,6 +140,12 @@ static void listing_write_line(Line &line, int file_id, int line_number) {
     fprintf(listing_file, "line\tid=%d,file=%d,line=%d", num_lines, file_id, line_number);
     if (span_ids != "") {
         fprintf(listing_file, ",span=%s", span_ids.c_str());
+    }
+    if (line.is_expanded) {
+        fprintf(listing_file, ",expand=1");
+    }
+    if (line.depth > 0) {
+        fprintf(listing_file, ",type=2,count=%d", line.depth);
     }
     fprintf(listing_file, "\ntext\t%s\n", line.text.c_str());
     num_lines++;

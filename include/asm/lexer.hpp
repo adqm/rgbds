@@ -26,6 +26,7 @@ struct Expansion {
 	std::optional<InternedStr> name;
 	std::shared_ptr<std::string> contents;
 	size_t offset; // Cursor into `contents`
+    bool is_equs; // is this from an EQUS
 
 	size_t size() const { return contents->size(); }
 	bool advance(); // Increment `offset`; return whether it then exceeds `contents`

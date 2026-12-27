@@ -488,7 +488,7 @@ void lexer_ToggleStringExpansion(bool enable) {
 
 // Functions for the actual lexer to obtain characters
 
-static void beginExpansion(std::shared_ptr<std::string> str, std::optional<InternedStr> name) {
+static void beginExpansion(std::shared_ptr<std::string> str, std::optional<InternedStr> name, bool is_equs = false) {
 	if (name) {
 		lexer_CheckRecursionDepth();
 	}
@@ -498,7 +498,16 @@ static void beginExpansion(std::shared_ptr<std::string> str, std::optional<Inter
 		return;
 	}
 
-	lexerState->expansionStack.push_front({.name = name, .contents = str, .offset = 0});
+	lexerState->expansionStack.push_front({.name = name, .contents = str, .offset = 0, .is_equs = is_equs});
+}
+
+static bool in_equs() {
+    for (Expansion const &exp : lexerState->expansionStack) {
+        if (exp.is_equs && exp.offset < exp.size()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void lexer_CheckRecursionDepth() {
@@ -708,8 +717,13 @@ static int peek() {
 				return c;
 			}
 			// If character is a macro arg char, do macro arg expansion
+            int length_before_arg = listing_current_line_length();
 			shiftChar();
 			if (std::shared_ptr<std::string> str = readMacroArg(); str) {
+                // if we're making a listing, remove \param from the current
+                // line (otherwise we get both the param and the argument in
+                // the listing)
+                listing_truncate_current_line(length_before_arg);
 				beginExpansion(str, std::nullopt);
 
 				// Mark the entire macro arg expansion as "painted blue"
@@ -720,8 +734,10 @@ static int peek() {
 			// Continue in the next iteration
 		} else if (c == '{') {
 			// If character is an open brace, do symbol interpolation
+            int length_before_squiggly = listing_current_line_length();
 			shiftChar();
 			if (auto [sym, exp] = readInterpolation(0); sym && exp) {
+                listing_truncate_current_line(length_before_squiggly);
 				beginExpansion(exp, sym->name);
 			}
 			// Continue in the next iteration
@@ -739,7 +755,11 @@ static void shiftChar() {
 			lexerState->captureBuf->push_back(c);
 		}
 		++lexerState->captureSize;
-	}
+	}else if (!in_equs()){
+        // if not capturing, this goes right into the listing
+        // (EQUS is shown by name, which we already saw)
+        listing_add_char(lexerState->peekChar());
+    }
 
 	assume(lexerState->expansionScanDistance > 0);
 	--lexerState->expansionScanDistance;
@@ -1347,6 +1367,7 @@ static void appendExpandedString(std::string &str, std::string const &expanded) 
 }
 
 static void appendCharInLiteral(std::string &str, int c) {
+    int length_before = listing_current_line_length() - 1;
 	bool rawMode = lexerState->mode == LEXER_RAW;
 
 	// Symbol interpolation
@@ -1354,6 +1375,10 @@ static void appendCharInLiteral(std::string &str, int c) {
 		// We'll be exiting the string/character scope, so re-enable expansions
 		lexerState->enableExpansions = true;
 		if (auto exp = readInterpolation(0).second; exp) {
+            if (!in_equs()) {
+                listing_truncate_current_line(length_before);
+                listing_add_text(*exp);
+            }
 			appendExpandedString(str, *exp);
 		}
 		lexerState->enableExpansions = false;
@@ -1423,6 +1448,10 @@ static void appendCharInLiteral(std::string &str, int c) {
 	case '9':
 	case '<':
 		if (std::shared_ptr<std::string> arg = readMacroArg(); arg) {
+            if (!in_equs()) {
+                listing_truncate_current_line(length_before);
+                listing_add_text(*arg);
+            }
 			appendExpandedString(str, *arg);
 		}
 		break;
@@ -1870,7 +1899,7 @@ static Token yylex_NORMAL() {
 				// Attempt string expansion
 				if (Symbol const *sym = sym_FindExactSymbol(identifier);
 				    sym && sym->type == SYM_EQUS) {
-					beginExpansion(sym->getEqus(), sym->name);
+					beginExpansion(sym->getEqus(), sym->name, true);
 					continue; // Restart, reading from the new buffer
 				}
 			}
