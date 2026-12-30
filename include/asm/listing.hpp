@@ -17,9 +17,11 @@ void listing_new_macro();
 void listing_new_loop(int iteration);
 void listing_end_block();
 void listing_new_line();
+void listing_new_reference(std::string var, int val);
 void listing_add_char(int c);
 void listing_add_text(std::string text);
 void listing_new_byte(Section &section, int offset);
 void listing_mark_data();
+void listing_new_label(std::string name);
 
 #endif

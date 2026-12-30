@@ -15,7 +15,15 @@ struct Span {
     bool is_data;
 };
 
+struct LineLabel {
+    std::string name;
+    int section_id;
+    int start;
+    int line_id;
+};
+
 struct Line {
+    int id;
     std::string text;
     std::vector<Span> spans;
     bool is_expanded = false;
@@ -32,6 +40,12 @@ struct Object {
     int first_section;
 };
 
+struct Binding {
+    std::string var;
+    int value;
+    std::vector<int> line_ids;
+};
+
 static bool do_listing = false;
 static std::string listing_path;
 static FILE *listing_file;
@@ -39,6 +53,8 @@ static FILE *listing_file;
 static std::vector<Object> objects;
 static std::vector<Section *> sections;
 static std::vector<SourceFile> files;
+static std::vector<Binding> bindings;
+static std::vector<LineLabel> labels;
 
 static int num_lines;
 static int num_spans;
@@ -67,6 +83,23 @@ void listing_new_section(Section &section) {
     sections.push_back(&section);
 }
 
+static void add_binding(std::string var, int value, int line_id) {
+    for (unsigned int i=0; i < bindings.size(); i++) {
+        if (bindings[i].value == value && bindings[i].var == var) {
+            if (bindings[i].line_ids.back() != line_id) {
+                bindings[i].line_ids.push_back(line_id);
+            }
+            return;
+        }
+    }
+
+    Binding binding;
+    binding.var = var;
+    binding.value = value;
+    binding.line_ids.push_back(line_id);
+    bindings.push_back(binding);
+}
+
 static void listing_read_object(Object &object) {
     std::ifstream input(object.path + ".rgblst");
 
@@ -85,6 +118,8 @@ static void listing_read_object(Object &object) {
             files.push_back(file);
         } else if (type == "text") {
             Line line;
+            line.id = num_lines;
+            num_lines++;
             input.get();
             std::getline(input, line.text);
             files.back().lines.push_back(line);
@@ -96,6 +131,20 @@ static void listing_read_object(Object &object) {
             input >> span.is_data;
             span.section_id += object.first_section;
             files.back().lines.back().spans.push_back(span);
+        } else if (type == "ref") {
+            std::string name;
+            int value;
+            input >> name;
+            input >> value;
+            add_binding(name, value, files.back().lines.back().id);
+        } else if (type == "label") {
+            LineLabel label;
+            input >> label.name;
+            input >> label.section_id;
+            input >> label.start;
+            label.section_id += object.first_section; // original id is within the block
+            label.line_id = files.back().lines.back().id;
+            labels.push_back(label);
         } else if (type == "expand") {
             files.back().lines.back().is_expanded = true;
         } else if (type == "depth") {
@@ -115,8 +164,31 @@ static void listing_write_section(int id) {
         }
         fprintf(listing_file, ",type=ro,ooffs=%d\n", offset);
     } else {
-        fprintf(listing_file, ",type=rw\n");
+        fprintf(listing_file, ",type=rw,bank=%d\n", section.bank);
     }
+}
+
+static void listing_write_ref(Binding &binding, int id) {
+    fprintf(listing_file, "sym\tid=%d,name=\"%s\",val=0x%X", id, binding.var.c_str(), binding.value);
+    fprintf(listing_file, ",ref=%d", binding.line_ids[0]);
+    for (unsigned int i=1; i < binding.line_ids.size(); i++) {
+        fprintf(listing_file, "+%d", binding.line_ids[i]);
+    }
+    fprintf(listing_file, ",type=equ\n");
+}
+
+static void listing_write_label(LineLabel &label, int id) {
+    int address = sections[label.section_id]->org + label.start;
+    fprintf(listing_file, "sym\tid=%d,name=\"%s\",val=0x%X", id, label.name.c_str(), address);
+    fprintf(listing_file, ",size=1,def=%d,seg=%d,type=lab\n", label.line_id, label.section_id);
+}
+
+static bool deemphasize_label(LineLabel &label) {
+    // hack: mesen keeps the last name it encountered for each address.  this
+    // tries to force writing less important labels first so they get
+    // overridden by later (more important ones).  deemphasize labels at the
+    // end of a section and local labels
+    return label.name.find('.') != std::string::npos || label.start == sections[label.section_id]->size;
 }
 
 static void listing_write_line(Line &line, int file_id, int line_number) {
@@ -137,7 +209,7 @@ static void listing_write_line(Line &line, int file_id, int line_number) {
         num_spans++;
     }
 
-    fprintf(listing_file, "line\tid=%d,file=%d,line=%d", num_lines, file_id, line_number);
+    fprintf(listing_file, "line\tid=%d,file=%d,line=%d", line.id, file_id, line_number);
     if (span_ids != "") {
         fprintf(listing_file, ",span=%s", span_ids.c_str());
     }
@@ -148,7 +220,6 @@ static void listing_write_line(Line &line, int file_id, int line_number) {
         fprintf(listing_file, ",type=2,count=%d", line.depth);
     }
     fprintf(listing_file, "\ntext\t%s\n", line.text.c_str());
-    num_lines++;
 }
 
 void listing_write() {
@@ -170,6 +241,22 @@ void listing_write() {
         fprintf(listing_file, "file\tid=%d,name=\"%s\"\n", i, files[i].name.c_str());
         for (unsigned int j=0; j < files[i].lines.size(); j++) {
             listing_write_line(files[i].lines[j], i, j+1);
+        }
+    }
+
+    for (unsigned int i=0; i < bindings.size(); i++) {
+        listing_write_ref(bindings[i], i);
+    }
+    // labels are `sym` as well, so ids continue after bindings
+    unsigned int label_ix = bindings.size();
+    for (unsigned int i=0; i < labels.size(); i++) {
+        if (deemphasize_label(labels[i])) {
+            listing_write_label(labels[i], label_ix+i);
+        }
+    }
+    for (unsigned int i=0; i < labels.size(); i++) {
+        if (!deemphasize_label(labels[i])) {
+            listing_write_label(labels[i], label_ix+i);
         }
     }
 

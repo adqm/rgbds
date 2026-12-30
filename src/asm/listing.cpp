@@ -17,10 +17,23 @@ struct Span {
     bool is_data = false;
 };
 
+struct Reference {
+    std::string var;
+    int value;
+};
+
+struct Label {
+    std::string name;
+    int section_id;
+    int start;
+};
+
 struct Line {
     std::string text;
     std::vector<Span> spans;
     std::vector<int> expanded_lines; // which lines does this one actually run?
+    std::vector<Reference> references;
+    std::vector<Label> labels;
     bool is_expanded = false;
 };
 
@@ -35,6 +48,7 @@ struct Block {
     int first_line;
     int parent_line; // INCLUDE line for files, invocation line for macros
 };
+
 
 static bool do_listing = false;
 static std::string listing_path;
@@ -155,6 +169,29 @@ void listing_new_line() {
     }
 }
 
+void listing_new_reference(std::string var, int val) {
+    if (!do_listing) {
+        return;
+    }
+
+    Reference ref;
+    ref.var = var;
+    ref.value = val;
+    lines[current_line].references.push_back(ref);
+}
+
+void listing_new_label(std::string name) {
+    if (!do_listing) {
+        return;
+    }
+
+    Label label;
+    label.name = name;
+    label.section_id = sect_GetSymbolSection()->getID();
+    label.start = sect_GetSymbolOffset();
+    lines[current_line].labels.push_back(label);
+}
+
 void listing_add_char(int c) {
     if (do_listing && in_expansion()){
         if (c != EOF && c != '\n' && c != '\r') {
@@ -218,7 +255,7 @@ void listing_mark_data() {
 }
 
 static bool listing_skip(Line &line) {
-    if (line.spans.size() > 0) {
+    if (line.spans.size() > 0 || line.labels.size() > 0) {
         return false;
     }
     for (unsigned int i=0; i < line.expanded_lines.size(); i++) {
@@ -238,6 +275,10 @@ static void listing_write_span(Span &span) {
     fprintf(listing_file, "span %d %d %d %d\n", span.section_id, span.start, span.size, span.is_data);
 }
 
+static void listing_write_label(Label &label) {
+    fprintf(listing_file, "label %s %d %d\n", label.name.c_str(), label.section_id, label.start);
+}
+
 static void listing_write_line(Line &line, int depth) {
     fprintf(listing_file, "text %s\n", line.text.c_str());
     if (line.is_expanded) {
@@ -246,6 +287,14 @@ static void listing_write_line(Line &line, int depth) {
     if (depth > 0) {
         fprintf(listing_file, "depth %d\n", depth);
     }
+    for (unsigned int i=0; i < line.references.size(); i++) {
+        fprintf(listing_file, "ref %s %d\n", line.references[i].var.c_str(), line.references[i].value);
+    }
+
+    for (unsigned int i=0; i < line.labels.size(); i++) {
+        listing_write_label(line.labels[i]);
+    }
+
     for (unsigned int i=0; i < line.spans.size(); i++) {
         listing_write_span(line.spans[i]);
     }
