@@ -23,6 +23,9 @@ PKG_CONFIG := pkg-config
 PNGCFLAGS  := `${PKG_CONFIG} --cflags libpng`
 PNGLDFLAGS := `${PKG_CONFIG} --libs-only-L libpng`
 PNGLDLIBS  := `${PKG_CONFIG} --libs-only-l libpng`
+ZLIBCFLAGS  := `${PKG_CONFIG} --cflags zlib`
+ZLIBLDFLAGS := `${PKG_CONFIG} --libs-only-L zlib`
+ZLIBLDLIBS  := `${PKG_CONFIG} --libs-only-l zlib`
 
 # Note: if this comes up empty, `version.cpp` will automatically fall back to last release number
 VERSION_STRING := `git --git-dir=.git -c safe.directory='*' describe --tags --dirty --always 2>/dev/null`
@@ -134,7 +137,7 @@ rgbasm: ${rgbasm_obj}
 	$Q${CXX} ${WARNFLAGS} ${REALLDFLAGS} -o $@ ${rgbasm_obj} ${REALCXXFLAGS} src/version.cpp
 
 rgblink: ${rgblink_obj}
-	$Q${CXX} ${WARNFLAGS} ${REALLDFLAGS} -o $@ ${rgblink_obj} ${REALCXXFLAGS} src/version.cpp
+	$Q${CXX} ${WARNFLAGS} ${REALLDFLAGS} ${ZLIBLDFLAGS} -o $@ ${rgblink_obj} ${REALCXXFLAGS} ${ZLIBLDLIBS} src/version.cpp
 
 rgbfix: ${rgbfix_obj}
 	$Q${CXX} ${WARNFLAGS} ${REALLDFLAGS} -o $@ ${rgbfix_obj} ${REALCXXFLAGS} src/version.cpp
@@ -161,6 +164,12 @@ src/asm/parser.hpp: src/asm/parser.cpp
 	$Qtouch $@
 src/link/script.hpp: src/link/script.cpp
 	$Qtouch $@
+
+
+# RGBLINK uses zlib for checksums
+src/link/listing.o: src/link/listing.cpp
+	$Q${CXX} ${WARNFLAGS} ${REALCXXFLAGS} ${ZLIBCFLAGS} -c -o $@ $<
+
 
 # Only RGBGFX uses libpng (POSIX make doesn't support pattern rules to cover all these)
 src/gfx/color_set.o: src/gfx/color_set.cpp

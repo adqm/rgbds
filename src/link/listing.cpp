@@ -1,9 +1,11 @@
 #include "link/listing.hpp"
 
 #include <fstream>
+#include <stdint.h>
 #include <stdio.h>
 #include <string>
 #include <vector>
+#include <zlib.h>
 
 #include "linkdefs.hpp"
 #include "link/section.hpp"
@@ -153,6 +155,10 @@ static void listing_read_object(Object &object) {
     }
 }
 
+static void listing_write_checksum(Section &section) {
+    fprintf(listing_file, ",crc32=0x%08lX", crc32(0, section.data.data(), section.size));
+}
+
 static void listing_write_section(int id) {
     Section &section = *sections[id];
 
@@ -162,7 +168,13 @@ static void listing_write_section(int id) {
         if (section.bank > 0) {
             offset += (section.bank - 1) * 0x4000;
         }
-        fprintf(listing_file, ",type=ro,ooffs=%d\n", offset);
+        fprintf(listing_file, ",type=ro,ooffs=%d", offset);
+
+        bool outside_header = offset >= 0x150 || offset + section.size <= 0x104;
+        if (section.size > 0 && outside_header) {
+            listing_write_checksum(section);
+        }
+        fprintf(listing_file, "\n");
     } else {
         fprintf(listing_file, ",type=rw,bank=%d\n", section.bank);
     }
