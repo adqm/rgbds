@@ -36,7 +36,7 @@ Options options;
 // Flags which must be processed after the option parsing finishes
 static struct LocalOptions {
 	std::optional<std::string> linkerScriptName; // -l
-	bool listing;                                // -L
+    bool listing;                                // -L
 	std::vector<std::string> inputFileNames;     // <file>...
 } localOptions;
 
@@ -238,9 +238,9 @@ static void parseArg(int ch, char *arg) {
 		localOptions.linkerScriptName = arg;
 		break;
 
-	case 'L':
-		localOptions.listing = true;
-		break;
+    case 'L':
+        localOptions.listing = true;
+        break;
 
 	case 'M':
 		options.noSymInMap = true;
@@ -421,9 +421,9 @@ static void verboseOutputConfig() {
 int main(int argc, char *argv[]) {
 	cli_ParseArgs(argc, argv, optstring, longopts, parseArg, usage);
 
-	if (localOptions.listing && options.outputFileName) {
-		listing_open(*options.outputFileName + ".rgbdbg");
-	}
+    if (localOptions.listing && options.outputFileName) {
+        listing_open(*options.outputFileName + ".rgbdbg");
+    }
 
 	verboseDo(VERB_CONFIG, verboseOutputConfig);
 
@@ -484,7 +484,7 @@ int main(int argc, char *argv[]) {
 	requireZeroErrors();
 	out_WriteROMIfAny();
 
-	listing_write();
+    listing_write();
 
 	return 0;
 }

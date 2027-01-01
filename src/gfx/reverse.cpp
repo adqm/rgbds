@@ -608,8 +608,8 @@ void reverse() {
 			assume(tileOfs < nbTiles + options.trim);
 			size_t palOfs =
 			    (palmap    ? ((*palmap)[index] - options.basePalID) & 0xff
-				 : attrmap ? (attribute - options.basePalID) & 0b111
-				           : 0);
+			     : attrmap ? (attribute - options.basePalID) & 0b111
+			               : 0);
 			assume(palOfs < palettes.size()); // Should be ensured on data read
 
 			// We do not have data for tiles trimmed with `-x`, so assume they are "blank"

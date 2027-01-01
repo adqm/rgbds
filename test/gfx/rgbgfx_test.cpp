@@ -402,15 +402,15 @@ int main(int argc, char *argv[]) {
 		     in_file[] = "out0.png";
 		std::vector<char *> args(
 		    {path,
-			 out_opt,
-			 out_file,
-			 tmap_opt,
-			 tmap_file,
-			 pal_opt,
-			 pal_file,
-			 attr_opt,
-			 attr_file,
-			 in_file}
+		     out_opt,
+		     out_file,
+		     tmap_opt,
+		     tmap_file,
+		     pal_opt,
+		     pal_file,
+		     attr_opt,
+		     attr_file,
+		     in_file}
 		);
 		// Also copy the trailing `nullptr`
 		std::copy_n(&argv[2], argc - 1, std::back_inserter(args));
@@ -470,7 +470,7 @@ int main(int argc, char *argv[]) {
 				};
 				return rgba.isTransparent()
 				           ? Rgba::transparent
-						   : field(rgba.red, 0) | field(rgba.green, 5) | field(rgba.blue, 10);
+				           : field(rgba.red, 0) | field(rgba.green, 5) | field(rgba.blue, 10);
 			};
 
 			if (cgbColor(px0) != cgbColor(px1)) {

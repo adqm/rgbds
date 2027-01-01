@@ -700,10 +700,10 @@ void obj_ReadFile(std::string const &filePath, size_t fileID) {
 		}
 	}
 
-	listing_new_object(filePath);
+    listing_new_object(filePath);
 	// Calling `sect_AddSection` invalidates the contents of `fileSections`!
 	for (uint32_t i = 0; i < nbSections; ++i) {
-		listing_new_section(*fileSections[i]);
+        listing_new_section(*fileSections[i]);
 		sect_AddSection(std::move(fileSections[i]));
 	}
 

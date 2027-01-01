@@ -699,10 +699,8 @@ void sect_AlignPC(uint8_t alignment, uint16_t offset) {
 			    actualOffset
 			);
 		}
-	} else if (
-	    uint32_t actualOffset = (sect->alignOfs + curOffset) & alignMask;
-	    sect->align != 0 && (actualOffset & sectAlignMask) != (offset & sectAlignMask)
-	) {
+	} else if (uint32_t actualOffset = (sect->alignOfs + curOffset) & alignMask;
+	           sect->align != 0 && (actualOffset & sectAlignMask) != (offset & sectAlignMask)) {
 		error(
 		    "Section is misaligned ($%04" PRIx32 " bytes into the section, expected ALIGN[%" PRIu32
 		    ", %" PRIu32 "], got ALIGN[%" PRIu32 ", %" PRIu32 "])",
@@ -750,7 +748,7 @@ static void writeByte(uint8_t byte) {
 	if (uint32_t index = sect_GetOutputOffset(); index < currentSection->data.size()) {
 		currentSection->data[index] = byte;
 	}
-	listing_new_byte(*currentSection, sect_GetOutputOffset());
+    listing_new_byte(*currentSection, sect_GetOutputOffset());
 	growSection(1);
 }
 
@@ -878,9 +876,9 @@ void sect_Skip(uint32_t skip, bool ds) {
 	}
 
 	if (!sectTypeHasData(currentSection->type)) {
-		for (uint32_t i = 0; i < skip; i++) {
-			listing_new_byte(*currentSection, sect_GetOutputOffset() + i);
-		}
+        for (uint32_t i = 0; i < skip; i++) {
+            listing_new_byte(*currentSection, sect_GetOutputOffset() + i);
+        }
 		growSection(skip);
 	} else {
 		if (!ds) {
@@ -888,8 +886,8 @@ void sect_Skip(uint32_t skip, bool ds) {
 			    WARNING_EMPTY_DATA_DIRECTIVE,
 			    "`%s` directive without data in ROM",
 			    (skip == 4)   ? "DL"
-				: (skip == 2) ? "DW"
-				              : "DB"
+			    : (skip == 2) ? "DW"
+			                  : "DB"
 			);
 		}
 		// We know we're in a code SECTION

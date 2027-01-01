@@ -88,7 +88,7 @@ void out_AddSection(Section const &section) {
 	// Insert section while keeping the list sorted by increasing org
 	std::deque<Section const *> &bankSections =
 	    section.size ? sections[section.type][targetBank].sections
-		             : sections[section.type][targetBank].zeroLenSections;
+	                 : sections[section.type][targetBank].zeroLenSections;
 	auto pos = bankSections.begin();
 	while (pos != bankSections.end() && (*pos)->org < section.org) {
 		++pos;

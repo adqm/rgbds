@@ -332,11 +332,9 @@ void layout_PlaceSection(std::string const &name, bool isOptional) {
 				    static_cast<uint16_t>(section->org & floatingAlignMask)
 				);
 			}
-		} else if (
-		    uint16_t commonMask = section->alignMask & floatingAlignMask;
-		    section->isAlignFixed
-		    && (section->alignOfs & commonMask) != (floatingAlignOffset & commonMask)
-		) {
+		} else if (uint16_t commonMask = section->alignMask & floatingAlignMask;
+		           section->isAlignFixed
+		           && (section->alignOfs & commonMask) != (floatingAlignOffset & commonMask)) {
 			scriptError(
 			    "The linker script aligns floating section \"%s\" to ALIGN[%d, %" PRIu16
 			    "], but it already has requested ALIGN[%d, %" PRIu16 "]",

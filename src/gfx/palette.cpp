@@ -26,7 +26,7 @@ void Palette::addColor(uint16_t color) {
 uint8_t Palette::indexOf(uint16_t color) const {
 	return color == Rgba::transparent
 	           ? 0
-			   : std::find(begin(), colors.end(), color) - begin() + options.hasTransparentPixels;
+	           : std::find(begin(), colors.end(), color) - begin() + options.hasTransparentPixels;
 }
 
 auto Palette::begin() -> decltype(colors)::iterator {

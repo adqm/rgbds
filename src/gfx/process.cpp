@@ -1171,11 +1171,9 @@ continue_visiting_tiles:;
 			    options.maxNbTiles[0],
 			    options.maxNbTiles[1]
 			);
-		} else if (
-		    ((nbTiles > 256 && options.maxNbTiles[0] > 256)
-		     || (nbTiles > options.maxNbTiles[0] + 256u && options.maxNbTiles[1] > 256))
-		    && !options.tilemap.empty()
-		) {
+		} else if (((nbTiles > 256 && options.maxNbTiles[0] > 256)
+		            || (nbTiles > options.maxNbTiles[0] + 256u && options.maxNbTiles[1] > 256))
+		           && !options.tilemap.empty()) {
 			// With `-N/--nb-tiles` unlimited (by default) for bank 0, tile IDs may be truncated in
 			// the tilemap, so warn about that.
 			warnx(
