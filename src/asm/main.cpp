@@ -43,7 +43,7 @@ Options options;
 
 // Flags which must be processed after the option parsing finishes
 static struct LocalOptions {
-    bool listing;                                                              // -L
+	bool listing;                                                              // -L
 	std::optional<std::string> dependFileName;                                 // -M
 	std::unordered_map<std::string, std::vector<StateFeature>> stateFileSpecs; // -s
 	std::optional<std::string> inputFileName;                                  // <file>
@@ -172,8 +172,9 @@ static std::vector<StateFeature> parseStateFeatures(char *str) {
 			features.assign({STATE_EQU, STATE_VAR, STATE_EQUS, STATE_CHAR, STATE_MACRO});
 		} else if (auto search = featureNames.find(feature); search == featureNames.end()) {
 			fatal("Invalid feature for option '-s': \"%s\"", feature);
-		} else if (StateFeature value = search->second;
-		           std::find(RANGE(features), value) != features.end()) {
+		} else if (
+		    StateFeature value = search->second; std::find(RANGE(features), value) != features.end()
+		) {
 			warnx("Ignoring duplicate feature for option '-s': \"%s\"", feature);
 		} else {
 			features.push_back(value);
@@ -234,16 +235,16 @@ static void parseArg(int ch, char *arg) {
 		fstk_AddIncludePath(arg);
 		break;
 
-    case 'L':
-        localOptions.listing = true;
-        break;
+	case 'L':
+		localOptions.listing = true;
+		break;
 
 	case 'M':
 		if (localOptions.dependFileName) {
 			warnx(
 			    "Overriding dependency file \"%s\"",
 			    *localOptions.dependFileName == "-" ? "<stdout>"
-			                                        : localOptions.dependFileName->c_str()
+				                                    : localOptions.dependFileName->c_str()
 			);
 		}
 		localOptions.dependFileName = arg;
@@ -567,9 +568,9 @@ int main(int argc, char *argv[]) {
 		}
 	}
 
-    if (localOptions.listing && options.objectFileName) {
-        listing_open(*options.objectFileName + ".rgblst");
-    }
+	if (localOptions.listing && options.objectFileName) {
+		listing_open(*options.objectFileName + ".rgblst");
+	}
 
 	options.printDep(*localOptions.inputFileName);
 
@@ -603,7 +604,7 @@ int main(int argc, char *argv[]) {
 		out_WriteState(name, features);
 	}
 
-    listing_write();
+	listing_write();
 
 	return 0;
 }

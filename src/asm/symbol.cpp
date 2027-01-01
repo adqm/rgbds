@@ -571,7 +571,7 @@ Symbol *sym_AddLocalLabel(InternedStr symName) {
 
 	if (sym) {
 		localScope = sym;
-        listing_new_label(sym->name.str());
+		listing_new_label(sym->name.str());
 	}
 
 	return sym;
@@ -585,7 +585,7 @@ Symbol *sym_AddLabel(InternedStr symName) {
 
 	if (sym) {
 		globalScope = sym;
-        listing_new_label(sym->name.str());
+		listing_new_label(sym->name.str());
 		// A new global scope resets the local scope
 		localScope = nullptr;
 	}

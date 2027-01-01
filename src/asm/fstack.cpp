@@ -199,8 +199,8 @@ bool yywrap() {
 		++fileInfoIters.front();
 		// If this wasn't the last iteration, wrap instead of popping
 		if (fileInfoIters.front() <= context.nbReptIters) {
-            listing_end_block();
-            listing_new_loop(fileInfoIters.front());
+			listing_end_block();
+			listing_new_loop(fileInfoIters.front());
 			lexer_RestartRept(context.fileInfo->lineNo);
 			context.uniqueIDStr->clear(); // Invalidate the current unique ID (if any).
 			return false;
@@ -209,7 +209,7 @@ bool yywrap() {
 		return true;
 	}
 
-    listing_end_block();
+	listing_end_block();
 
 	contextStack.pop();
 	contextStack.top().lexerState.setAsCurrentState();
@@ -248,7 +248,7 @@ static void newFileContext(std::string const &filePath, bool isQuiet, bool updat
 	);
 
 	context.lexerState.setFileAsNextState(filePath, updateStateNow);
-    listing_new_file(fileInfo->name());
+	listing_new_file(fileInfo->name());
 }
 
 static void
@@ -288,7 +288,7 @@ static void
 	);
 
 	context.lexerState.setViewAsNextState("MACRO", macro.getMacro(), macro.fileLine);
-    listing_new_macro();
+	listing_new_macro();
 }
 
 static Context &
@@ -399,7 +399,7 @@ void fstk_RunMacro(InternedStr macroName, std::shared_ptr<MacroArgs> macroArgs, 
 void fstk_RunRept(uint32_t count, int32_t reptLineNo, ContentSpan const &span, bool isQuiet) {
 	if (count) {
 		newReptContext(reptLineNo, span, count, isQuiet);
-        listing_new_loop(0);
+		listing_new_loop(0);
 	}
 }
 
@@ -441,7 +441,7 @@ void fstk_RunFor(
 	context.forStep = step;
 	context.forName = symName;
 
-    listing_new_loop(0);
+	listing_new_loop(0);
 }
 
 bool fstk_Break() {

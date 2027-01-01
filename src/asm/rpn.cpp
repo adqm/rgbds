@@ -77,9 +77,9 @@ void Expression::makeSymbol(InternedStr symName) {
 		rpn.emplace_back(RPN_SYM, sym->name);
 	} else {
 		data = static_cast<int32_t>(sym->getConstantValue());
-        if (!sym->isLabel()) {
-            listing_new_reference(symName.str(), value());
-        }
+		if (!sym->isLabel()) {
+			listing_new_reference(symName.str(), value());
+		}
 	}
 }
 

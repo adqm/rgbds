@@ -104,8 +104,9 @@ static void checkPieceCompat(Section &target, Section const &other, size_t delta
 				    wasAdjusted
 				);
 			}
-		} else if (target.isAlignFixed
-		           && (other.alignMask & target.alignOfs) != (target.alignMask & ofs)) {
+		} else if (
+		    target.isAlignFixed && (other.alignMask & target.alignOfs) != (target.alignMask & ofs)
+		) {
 			fatalTwoAt(
 			    target,
 			    other,
@@ -299,8 +300,8 @@ static void doSanityChecks(Section &section) {
 		error(
 		    minbank == maxbank
 		        ? "Cannot place section \"%s\" in bank %" PRIu32 ", it must be %" PRIu32
-		        : "Cannot place section \"%s\" in bank %" PRIu32 ", it must be between %" PRIu32
-		          " and %" PRIu32,
+				: "Cannot place section \"%s\" in bank %" PRIu32 ", it must be between %" PRIu32
+				  " and %" PRIu32,
 		    section.name.c_str(),
 		    section.bank,
 		    minbank,

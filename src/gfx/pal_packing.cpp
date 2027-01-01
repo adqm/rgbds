@@ -86,8 +86,9 @@ struct Fraction {
 				// If the integer quotients Q and Q' are different, then they can be compared
 				// immediately, ignoring the remainders R/D and R'/D' which are smaller than 1.
 				return l_quo < r_quo ? -sign : sign;
-			} else if (uint64_t l_rem = lhs.remainder(), r_rem = rhs.remainder();
-			           l_rem == 0 || r_rem == 0) {
+			} else if (
+			    uint64_t l_rem = lhs.remainder(), r_rem = rhs.remainder(); l_rem == 0 || r_rem == 0
+			) {
 				// Otherwise, if either remainder R or R' is zero, then either continued fraction
 				// halts, and zero versus nonzero remainders can be compared immediately.
 				return l_rem == 0 ? r_rem == 0 ? 0 : -sign : sign;
